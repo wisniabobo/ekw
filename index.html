@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>EKW — Kalkulator cyfry kontrolnej księgi wieczystej</title>
+  <meta name="description" content="Szybki, responsywny kalkulator cyfry kontrolnej numeru księgi wieczystej (KW). Sprawdza także poprawność PESEL, NIP, REGON, ISBN, ISMN, ISSN, EAN-13, EAN-8 oraz IBAN/NRB. Bez wysyłania danych — wszystko liczone w przeglądarce." />
+  <meta name="author" content="wisniabobo" />
+  <meta name="theme-color" content="#100d08" />
+
+  <!-- Open Graph / portfolio share preview -->
+  <meta property="og:title" content="EKW — Kalkulator cyfry kontrolnej księgi wieczystej" />
+  <meta property="og:description" content="Oblicz cyfrę kontrolną KW i zweryfikuj PESEL, NIP, REGON, ISBN, ISMN, ISSN, EAN-13/8 oraz IBAN. W całości w przeglądarce." />
+  <meta property="og:type" content="website" />
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- decorative animated grid + scanlines live behind everything -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="EKW — strona główna">
+      <span class="brand-mark" aria-hidden="true">▌▌</span>
+      <span class="brand-text">EKW<span class="brand-dot">.</span></span>
+    </a>
+    <nav class="nav" aria-label="Główna nawigacja">
+      <a href="#kalkulator">Kalkulator KW</a>
+      <a href="#walidator">Walidator</a>
+      <a href="#opis">Formaty</a>
+      <a class="nav-ext" href="https://github.com/wisniabobo/ekw" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Przełącz motyw jasny/ciemny" title="Przełącz motyw">
+      <span class="theme-icon" aria-hidden="true">◐</span>
+    </button>
+  </header>
+
+  <main id="top">
+    <!-- ============================ HERO ============================ -->
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="eyebrow"><span class="blink">█</span> system weryfikacji numerów identyfikacyjnych</p>
+        <h1 class="hero-title">
+          Cyfra kontrolna<br />
+          <span class="accent">księgi wieczystej</span>
+        </h1>
+        <p class="hero-sub">
+          Wpisz numer KW, a otrzymasz cyfrę kontrolną w czasie rzeczywistym — z czytelnym
+          rozpisaniem każdego kroku. W komplecie walidator <strong>PESEL, NIP, REGON, ISBN,
+          ISMN, ISSN, EAN-13, EAN-8</strong> i <strong>IBAN/NRB</strong>.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#kalkulator">Oblicz cyfrę KW</a>
+          <a class="btn btn-ghost" href="#walidator">Sprawdź inny numer</a>
+        </div>
+        <ul class="hero-badges" aria-label="Cechy">
+          <li>100% w przeglądarce</li>
+          <li>Bez wysyłania danych</li>
+          <li>Zero zależności</li>
+          <li>Mobile-first</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ====================== KW CALCULATOR ====================== -->
+    <section id="kalkulator" class="panel kw-panel">
+      <div class="panel-head">
+        <span class="panel-tag">01</span>
+        <h2>Kalkulator KW</h2>
+        <p class="panel-desc">Format: <code>SSSS / NNNNNNNN / K</code> — 4 znaki kodu sądu, 8 cyfr numeru, 1 cyfra kontrolna.</p>
+      </div>
+
+      <div class="kw-grid">
+        <div class="kw-input-col">
+          <label class="field-label" for="kwInput">Numer księgi wieczystej</label>
+          <div class="kw-field">
+            <input
+              id="kwInput"
+              class="kw-input"
+              type="text"
+              inputmode="latin"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="WL1A / 00272852"
+              aria-describedby="kwHint" />
+            <button class="icon-btn" id="kwClear" type="button" aria-label="Wyczyść" title="Wyczyść">✕</button>
+          </div>
+          <p class="field-hint" id="kwHint">
+            Wpisz 12 znaków (kod sądu + numer), aby <strong>obliczyć</strong> cyfrę kontrolną,
+            lub pełne 13 znaków, aby <strong>zweryfikować</strong> numer. Ukośniki i spacje są ignorowane.
+          </p>
+          <div class="kw-actions">
+            <button class="btn btn-small" id="kwExample" type="button">Wstaw przykład</button>
+            <button class="btn btn-small btn-ghost" id="kwCopy" type="button" disabled>Kopiuj wynik</button>
+          </div>
+        </div>
+
+        <div class="kw-output-col">
+          <div class="result-card" id="kwResult" data-state="idle">
+            <div class="result-state">
+              <span class="result-badge" id="kwBadge">—</span>
+              <span class="result-label" id="kwStatus">Czekam na numer…</span>
+            </div>
+            <div class="kw-checkdigit" id="kwDigitWrap" hidden>
+              <span class="kw-checkdigit-label">Cyfra kontrolna</span>
+              <span class="kw-checkdigit-value" id="kwDigit">?</span>
+            </div>
+            <div class="kw-formatted" id="kwFormatted" hidden>
+              <span class="kw-formatted-label">Pełny numer</span>
+              <code id="kwFull">—</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details class="breakdown" id="kwBreakdown" hidden>
+        <summary>Jak to policzono? Pokaż rozpisanie krok po kroku</summary>
+        <div class="breakdown-body">
+          <p class="breakdown-note">
+            Każdy znak zamieniany jest na liczbę (<code>0–9</code>, <code>X=10</code>,
+            <code>A=11 … Z=33</code>), mnożony przez wagę z cyklu <code>1 · 3 · 7</code>,
+            a suma iloczynów dzielona jest modulo 10.
+          </p>
+          <div class="table-scroll">
+            <table class="breakdown-table" id="kwTable">
+              <thead>
+                <tr><th>Znak</th><th>Wartość</th><th>Waga</th><th>Iloczyn</th></tr>
+              </thead>
+              <tbody></tbody>
+              <tfoot>
+                <tr><td colspan="3">Suma</td><td id="kwSum">0</td></tr>
+                <tr><td colspan="3">Suma mod 10</td><td id="kwMod">0</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ====================== UNIVERSAL VALIDATOR ====================== -->
+    <section id="walidator" class="panel val-panel">
+      <div class="panel-head">
+        <span class="panel-tag">02</span>
+        <h2>Uniwersalny walidator</h2>
+        <p class="panel-desc">Sprawdź poprawność cyfry kontrolnej dla popularnych numerów identyfikacyjnych.</p>
+      </div>
+
+      <div class="chips" id="typeChips" role="tablist" aria-label="Rodzaj numeru">
+        <button class="chip is-active" role="tab" aria-selected="true" data-type="auto">Auto-wykrywanie</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="pesel">PESEL</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="nip">NIP</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="regon">REGON</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="isbn">ISBN</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="ismn">ISMN</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="issn">ISSN</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="ean13">EAN-13</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="ean8">EAN-8</button>
+        <button class="chip" role="tab" aria-selected="false" data-type="iban">IBAN / NRB</button>
+      </div>
+
+      <div class="val-grid">
+        <div class="val-input-col">
+          <label class="field-label" for="valInput">Numer do sprawdzenia</label>
+          <div class="kw-field">
+            <input
+              id="valInput"
+              class="kw-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="np. 44051401359"
+              aria-describedby="valHint" />
+            <button class="icon-btn" id="valClear" type="button" aria-label="Wyczyść" title="Wyczyść">✕</button>
+          </div>
+          <p class="field-hint" id="valHint">Wybierz rodzaj numeru powyżej lub zostaw auto-wykrywanie.</p>
+          <div class="kw-actions">
+            <button class="btn btn-small" id="valExample" type="button">Wstaw przykład</button>
+          </div>
+        </div>
+
+        <div class="val-output-col">
+          <div class="result-card" id="valResult" data-state="idle">
+            <div class="result-state">
+              <span class="result-badge" id="valBadge">—</span>
+              <span class="result-label" id="valStatus">Czekam na numer…</span>
+            </div>
+            <div class="val-meta" id="valMeta" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== REFERENCE / DESCRIPTIONS ====================== -->
+    <section id="opis" class="panel ref-panel">
+      <div class="panel-head">
+        <span class="panel-tag">03</span>
+        <h2>Obsługiwane formaty</h2>
+        <p class="panel-desc">Krótka ściąga o każdym numerze i jego cyfrze kontrolnej.</p>
+      </div>
+
+      <div class="ref-grid">
+        <article class="ref-card">
+          <h3>KW <span>księga wieczysta</span></h3>
+          <p>Rejestr stanu prawnego nieruchomości. Numer: kod sądu (4) + numer (8) + cyfra kontrolna. Wagi <code>1·3·7</code>, modulo 10.</p>
+        </article>
+        <article class="ref-card">
+          <h3>PESEL</h3>
+          <p>Powszechny Elektroniczny System Ewidencji Ludności — 11 cyfr kodujących datę urodzenia i płeć.</p>
+        </article>
+        <article class="ref-card">
+          <h3>REGON</h3>
+          <p>Rejestr Gospodarki Narodowej — identyfikator podmiotu, 9 lub 14 cyfr.</p>
+        </article>
+        <article class="ref-card">
+          <h3>NIP</h3>
+          <p>Numer Identyfikacji Podatkowej — 10 cyfr, wagi <code>6·5·7·2·3·4·5·6·7</code>, modulo 11.</p>
+        </article>
+        <article class="ref-card">
+          <h3>ISBN</h3>
+          <p>International Standard Book Number — międzynarodowy system numeracji książek (10 lub 13 cyfr).</p>
+        </article>
+        <article class="ref-card">
+          <h3>ISMN</h3>
+          <p>International Standard Music Number — numer publikacji muzycznej (13 cyfr, prefiks <code>979-0</code>).</p>
+        </article>
+        <article class="ref-card">
+          <h3>ISSN</h3>
+          <p>International Standard Serial Number — międzynarodowy numer wydawnictwa ciągłego (8 znaków).</p>
+        </article>
+        <article class="ref-card">
+          <h3>EAN-13 / EAN-8</h3>
+          <p>Kody kreskowe utworzone przez International Article Numbering Association (EAN) w Europie.</p>
+        </article>
+        <article class="ref-card">
+          <h3>IBAN / NRB</h3>
+          <p>International Bank Account Number — numer rachunku bankowego; w Polsce 26-cyfrowy NRB (mod 97).</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-text">EKW<span class="brand-dot">.</span></span>
+        <p>Kalkulator cyfry kontrolnej księgi wieczystej i innych numerów identyfikacyjnych. Wszystkie obliczenia wykonują się lokalnie w Twojej przeglądarce.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/wisniabobo/ekw" target="_blank" rel="noopener">Repozytorium ↗</a>
+        <a href="https://github.com/NovusGFX/retro-design-system" target="_blank" rel="noopener">Retro Design System ↗</a>
+      </div>
+    </div>
+    <p class="footer-fine">© <span id="year">2026</span> wisniabobo · Estetyka inspirowana <em>Retro Design System</em>. Narzędzie informacyjne — nie tworzy ani nie weryfikuje istnienia rzeczywistych numerów.</p>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

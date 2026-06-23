@@ -1,0 +1,8 @@
+# Claude Code preview config (local dev only)
+.claude/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
